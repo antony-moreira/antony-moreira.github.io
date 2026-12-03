@@ -33,6 +33,21 @@ Served from `public/screens/*.webp` (max 1600 px wide, WebP q82). Workflow:
 3. Check every processed image visually before committing.
 4. Add it to the project's `gallery` in `projects.ts` with `shot('<file>', 'pt caption', 'en caption', wide?)`.
 
+## Social preview images (og:image)
+
+Each page has its own 1200×630 preview card used by LinkedIn, WhatsApp, Slack etc.:
+`public/og/<lang>/home.jpg` for the home pages and `public/og/<lang>/<english slug>.jpg` for projects.
+The cards are rendered from [`src/pages/og/[lang]/[card].astro`](src/pages/og/[lang]/[card].astro), which
+only exists in the OG build (the normal build skips it). The visual is the cluster diagram when the
+project has `diagram: 'cluster'`, else the project's `cover` screenshot.
+
+```bash
+npm run og       # rebuilds every card (needs Google Chrome + macOS sips); commit public/og/
+```
+
+Re-run it after changing a project's title, summary, stack or cover. LinkedIn caches previews: refresh a
+URL at https://www.linkedin.com/post-inspector/.
+
 ## Local development
 
 ```bash

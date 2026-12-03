@@ -19,6 +19,7 @@ export interface Project {
   challenges?: { title: T; text: P }[];
   apps?: { group: T; items: string[] }[];
   gallery?: Shot[]; // screenshots in public/screens (cropped, sensitive data blurred)
+  cover?: string; // screenshot used on the social preview card (og:image) when there is no diagram
 }
 
 export interface Shot {
@@ -252,6 +253,7 @@ export const projects: Project[] = [
   // ───────────────────────────────────────────── Homelab ────────────────
   {
     slug: { 'pt-br': 'homelab-docker', en: 'homelab-docker' },
+    cover: '/screens/proxmox-datacenter.webp',
     title: { 'pt-br': 'Homelab Self-Hosted', en: 'Self-Hosted Homelab' },
     summary: {
       'pt-br':
@@ -389,6 +391,7 @@ export const projects: Project[] = [
   // ───────────────────────────────────────────── Observability ──────────
   {
     slug: { 'pt-br': 'observabilidade', en: 'observability' },
+    cover: '/screens/grafana-cluster.webp',
     title: { 'pt-br': 'Observabilidade e Alertas', en: 'Observability & Alerting' },
     summary: {
       'pt-br':

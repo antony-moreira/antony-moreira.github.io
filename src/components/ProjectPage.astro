@@ -22,7 +22,7 @@ const toc = [
 ].filter((s) => s.show);
 ---
 
-<Base lang={lang} title={`${p.title[lang]} — ${profile.name}`} description={p.summary[lang]} altHref={`${ui[alt].projectBase}${p.slug[alt]}/`}>
+<Base lang={lang} title={`${p.title[lang]} — ${profile.name}`} description={p.summary[lang]} altHref={`${ui[alt].projectBase}${p.slug[alt]}/`} image={`/og/${lang}/${p.slug.en}.jpg`}>
   <article class="wrap">
     <a class="back" href={`${t.home}#projects`}>{t.back}</a>
     <h1>{p.title[lang]}</h1>

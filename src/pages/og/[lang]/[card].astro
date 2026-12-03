@@ -1,0 +1,123 @@
+---
+// Social preview cards (og:image), 1200×630. These pages exist only in the OG build
+// (`npm run og` sets OG_BUILD=1); the normal site build skips them. The script screenshots
+// each one into public/og/<lang>/<card>.jpg. Public content only: no IPs or internal domains.
+import ClusterDiagram from '../../../components/ClusterDiagram.astro';
+import type { Lang, Project } from '../../../data/site';
+import { profile, projects, stats } from '../../../data/site';
+
+export function getStaticPaths() {
+  if (!process.env.OG_BUILD) return [];
+  const langs: Lang[] = ['en', 'pt-br'];
+  return langs.flatMap((lang) => [
+    { params: { lang, card: 'home' }, props: { lang, project: undefined } },
+    ...projects.map((project) => ({ params: { lang, card: project.slug.en }, props: { lang, project } })),
+  ]);
+}
+
+interface Props { lang: Lang; project?: Project }
+const { lang, project: p } = Astro.props;
+
+// MCP server has no screenshot: show the kind of tools it exposes instead.
+const mcpTools = ['docker_list_containers', 'docker_container_logs', 'proxmox_list_vms', 'proxmox_vm_snapshot', 'ssh_exec', 'traefik_list_routes', 'check_service_health'];
+const isMcp = p?.slug.en === 'mcp-server';
+const site = 'antony-moreira.github.io';
+---
+
+<!doctype html>
+<html lang={lang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>og card</title>
+  </head>
+  <body>
+    {p ? (
+      <div class={p.diagram ? 'card split wide' : 'card split'}>
+        <div class="text">
+          <p class="eyebrow">{profile.name} · {lang === 'pt-br' ? 'Projeto' : 'Project'}</p>
+          <h1>{p.title[lang]}</h1>
+          <p class="sum">{p.summary[lang]}</p>
+          <ul class="tags">{p.stack.slice(0, 6).map((s) => <li>{s}</li>)}</ul>
+          <p class="url">{site}</p>
+        </div>
+        <div class="visual">
+          {p.diagram === 'cluster' && <ClusterDiagram lang={lang} />}
+          {p.cover && <img src={p.cover} alt="" />}
+          {isMcp && (
+            <div class="term">
+              <p class="tbar"><span></span><span></span><span></span> MCP · tools/list</p>
+              {mcpTools.map((t) => <p class="tool"><b>›</b> {t}</p>)}
+              <p class="tool dim">OAuth 2.0 + PKCE · HTTP</p>
+            </div>
+          )}
+        </div>
+      </div>
+    ) : (
+      <div class="card home">
+        <div class="who">
+          <img class="photo" src={profile.photo} alt="" />
+          <div>
+            <h1>{profile.name}</h1>
+            <p class="eyebrow">{profile.role[lang]}</p>
+          </div>
+        </div>
+        <p class="sum big">{profile.tagline[lang]}</p>
+        <div class="stats">
+          {stats.map((s) => <div class="stat"><strong>{s.value}</strong><span>{s.label[lang]}</span></div>)}
+        </div>
+        <p class="url">{site}</p>
+      </div>
+    )}
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #0b1120; --surface: #111a2e; --text: #e2e8f0; --muted: #94a3b8;
+    --border: #1e293b; --accent: #38bdf8; --accent-soft: #0c2a43;
+    --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--bg); }
+  body { color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  .card {
+    width: 1200px; height: 630px; padding: 56px 60px; position: relative;
+    background: radial-gradient(circle at 100% 0%, var(--accent-soft), transparent 55%), var(--bg);
+    border-top: 6px solid var(--accent);
+  }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .split.wide { grid-template-columns: 470px 1fr; gap: 28px; padding-right: 32px; }
+  .eyebrow { font-family: var(--mono); color: var(--accent); font-size: 18px; letter-spacing: .04em; margin: 0 0 14px; }
+  h1 { font-size: 46px; line-height: 1.1; margin: 0 0 18px; }
+  .sum {
+    font-size: 21px; line-height: 1.45; color: var(--muted); margin: 0 0 24px;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .tags li { font-family: var(--mono); font-size: 15px; padding: 4px 10px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+  .url { position: absolute; left: 60px; bottom: 34px; margin: 0; font-family: var(--mono); font-size: 17px; color: var(--muted); }
+  .visual { display: flex; align-items: center; justify-content: center; }
+  .visual img { width: 100%; max-height: 470px; object-fit: cover; object-position: top left; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+  .visual figure { margin: 0; width: 100%; }
+  .visual figcaption { display: none; }
+  .visual .scroll { padding: 4px; }
+  .visual svg { min-width: 0; }
+  .term { width: 100%; background: #060a14; border: 1px solid var(--border); border-radius: 12px; padding: 18px 24px 22px; font-family: var(--mono); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); }
+  .tbar { margin: 0 0 14px; color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 7px; }
+  .tbar span { width: 12px; height: 12px; border-radius: 50%; background: var(--border); }
+  .tool { margin: 0; padding: 5px 0; font-size: 19px; color: var(--text); }
+  .tool b { color: var(--accent); }
+  .tool.dim { color: var(--muted); font-size: 15px; margin-top: 10px; }
+  .home { display: flex; flex-direction: column; justify-content: center; padding-bottom: 90px; }
+  .home .who { display: flex; align-items: center; gap: 32px; margin-bottom: 30px; }
+  .photo { width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 4px solid var(--accent); box-shadow: 0 0 0 8px var(--accent-soft); }
+  .home h1 { font-size: 60px; margin: 0 0 8px; }
+  .home .eyebrow { font-size: 21px; margin: 0; }
+  .sum.big { font-size: 25px; max-width: 1000px; -webkit-line-clamp: 3; }
+  .stats { display: flex; gap: 48px; }
+  .stat { border-left: 4px solid var(--accent); padding-left: 16px; display: flex; flex-direction: column; }
+  .stat strong { font-family: var(--mono); font-size: 34px; color: var(--accent); }
+  .stat span { font-size: 17px; color: var(--muted); }
+</style>

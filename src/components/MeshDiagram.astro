@@ -1,0 +1,158 @@
+---
+// Request path through the API gateway and the ambient service mesh (inline SVG, theme-aware).
+// Generic role names only: no IPs, domains or hostnames (this site is public).
+import type { Lang } from '../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const L = {
+  'pt-br': {
+    caption: 'Caminho de uma requisição: Kong autentica e limita; o mesh cifra, identifica e divide o tráfego.',
+    client: 'Cliente', clientSub: 'header apikey',
+    cluster: 'Kubernetes', mesh: 'Istio ambient mesh · mTLS em todo salto',
+    kong: 'Kong Gateway', kongNs: 'namespace kong',
+    kongItems: ['key-auth', 'rate limit 30/min', 'request ID', 'HTTP → HTTPS 301'],
+    wp: 'Waypoint (Envoy)', wpNs: 'namespace lab · L7',
+    wpItems: ['só identidade do Kong', 'só GET / HEAD', 'canary 90 / 10'],
+    v1: 'API v1', v2: 'API v2', canary: 'canary',
+    hbone: 'mTLS · HBONE',
+    zt: 'ztunnel (um por nó) · mTLS + identidade SPIFFE · L4: os pods só aceitam o waypoint',
+    istiod: 'istiod', istiodSub: 'certificados · xDS',
+    blocked: 'Bloqueado',
+    b1: '✕ pod fora do mesh → conexão recusada (STRICT)',
+    b2: '✕ pod no mesh sem a identidade do Kong → 403',
+    b3: '✕ chamar o IP do pod direto → recusado (L4)',
+    argo: 'Argo CD', argoSub: 'tudo vem do Git',
+    obs: 'VictoriaMetrics', obsSub: 'métricas Kong + Istio',
+  },
+  en: {
+    caption: 'Path of a request: Kong authenticates and rate-limits; the mesh encrypts, identifies and splits traffic.',
+    client: 'Client', clientSub: 'apikey header',
+    cluster: 'Kubernetes', mesh: 'Istio ambient mesh · mTLS on every hop',
+    kong: 'Kong Gateway', kongNs: 'namespace kong',
+    kongItems: ['key-auth', 'rate limit 30/min', 'request ID', 'HTTP → HTTPS 301'],
+    wp: 'Waypoint (Envoy)', wpNs: 'namespace lab · L7',
+    wpItems: ['Kong identity only', 'GET / HEAD only', 'canary 90 / 10'],
+    v1: 'API v1', v2: 'API v2', canary: 'canary',
+    hbone: 'mTLS · HBONE',
+    zt: 'ztunnel (one per node) · mTLS + SPIFFE identity · L4: pods accept only the waypoint',
+    istiod: 'istiod', istiodSub: 'certificates · xDS',
+    blocked: 'Blocked',
+    b1: '✕ pod outside the mesh → connection refused (STRICT)',
+    b2: '✕ pod in the mesh without Kong\'s identity → 403',
+    b3: '✕ calling the pod IP directly → refused (L4)',
+    argo: 'Argo CD', argoSub: 'everything from Git',
+    obs: 'VictoriaMetrics', obsSub: 'Kong + Istio metrics',
+  },
+}[lang];
+---
+
+<figure class="diagram">
+  <div class="scroll">
+    <svg viewBox="0 0 800 470" role="img" aria-labelledby="mesh-title">
+      <title id="mesh-title">{L.caption}</title>
+      <defs>
+        <marker id="marr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" class="ah" />
+        </marker>
+      </defs>
+
+      <!-- outside the cluster -->
+      <g class="ext">
+        <rect x="16" y="128" width="128" height="60" rx="10" class="hot" />
+        <text x="80" y="153" class="t">{L.client}</text><text x="80" y="171" class="s">{L.clientSub}</text>
+        <rect x="16" y="300" width="128" height="56" rx="10" />
+        <text x="80" y="324" class="t">{L.argo}</text><text x="80" y="342" class="s">{L.argoSub}</text>
+        <rect x="16" y="384" width="128" height="56" rx="10" />
+        <text x="80" y="408" class="t">{L.obs}</text><text x="80" y="426" class="s">{L.obsSub}</text>
+      </g>
+
+      <!-- cluster + mesh -->
+      <rect x="168" y="16" width="616" height="438" rx="14" class="host" />
+      <text x="184" y="38" class="h">⎈ {L.cluster}</text>
+      <rect x="184" y="50" width="584" height="262" rx="12" class="k8s" />
+      <text x="200" y="72" class="h">{L.mesh}</text>
+
+      <!-- Kong -->
+      <rect x="196" y="88" width="160" height="152" rx="10" class="etcd" />
+      <text x="276" y="111" class="t">{L.kong}</text><text x="276" y="127" class="s">{L.kongNs}</text>
+      {L.kongItems.map((it, i) => (
+        <g class="chip"><rect x="208" y={138 + i * 24} width="136" height="20" rx="5" /><text x="276" y={152 + i * 24}>{it}</text></g>
+      ))}
+
+      <!-- waypoint -->
+      <rect x="436" y="88" width="160" height="152" rx="10" class="etcd" />
+      <text x="516" y="111" class="t">{L.wp}</text><text x="516" y="127" class="s">{L.wpNs}</text>
+      {L.wpItems.map((it, i) => (
+        <g class="chip"><rect x="448" y={138 + i * 24} width="136" height="20" rx="5" /><text x="516" y={152 + i * 24}>{it}</text></g>
+      ))}
+
+      <!-- backends -->
+      <g class="node">
+        <rect x="634" y="92" width="122" height="52" rx="8" /><text x="695" y="114" class="t">{L.v1}</text><text x="695" y="131" class="s">90%</text>
+        <rect x="634" y="184" width="122" height="52" rx="8" class="hot" /><text x="695" y="206" class="t">{L.v2}</text><text x="695" y="223" class="s">10% · {L.canary}</text>
+      </g>
+
+      <!-- ztunnel band -->
+      <rect x="196" y="258" width="560" height="36" rx="8" class="band" />
+      <text x="476" y="281" class="s strong">{L.zt}</text>
+
+      <!-- flows -->
+      <line x1="144" y1="158" x2="194" y2="158" class="flow" marker-end="url(#marr)" />
+      <text x="150" y="150" class="fl">HTTPS</text>
+      <line x1="356" y1="164" x2="434" y2="164" class="flow" marker-end="url(#marr)" />
+      <text x="396" y="154" class="fl mid sm">{L.hbone}</text>
+      <path d="M596,140 H614 V118 H632" class="flow" marker-end="url(#marr)" />
+      <path d="M596,188 H614 V210 H632" class="flow dashed" marker-end="url(#marr)" />
+
+      <!-- control plane + blocked attempts -->
+      <rect x="196" y="330" width="160" height="56" rx="10" />
+      <text x="276" y="354" class="t">{L.istiod}</text><text x="276" y="372" class="s">{L.istiodSub}</text>
+      <line x1="276" y1="330" x2="276" y2="296" class="link dashed" marker-end="url(#marr)" />
+
+      <rect x="384" y="330" width="384" height="108" rx="10" class="deny" />
+      <text x="400" y="352" class="lbl">{L.blocked}</text>
+      <text x="400" y="374" class="b">{L.b1}</text>
+      <text x="400" y="396" class="b">{L.b2}</text>
+      <text x="400" y="418" class="b">{L.b3}</text>
+
+      <line x1="144" y1="328" x2="166" y2="328" class="flow dashed" marker-end="url(#marr)" />
+      <line x1="168" y1="412" x2="146" y2="412" class="flow" marker-end="url(#marr)" />
+    </svg>
+  </div>
+  <figcaption>{L.caption}</figcaption>
+</figure>
+
+<style>
+  .diagram { margin: 0 0 20px; }
+  .scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); padding: 8px; }
+  svg { display: block; width: 100%; min-width: 640px; height: auto; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+
+  rect { fill: var(--surface); stroke: var(--border); stroke-width: 1.5; }
+  .host { fill: none; stroke: var(--muted); stroke-dasharray: 6 4; }
+  .k8s { fill: color-mix(in srgb, var(--surface) 70%, transparent); stroke: var(--accent); stroke-opacity: .55; stroke-dasharray: 4 3; }
+  .band { fill: var(--bg); stroke: var(--accent); stroke-opacity: .45; }
+  .etcd { fill: var(--accent-soft); stroke: var(--accent); stroke-opacity: .6; }
+  .hot rect, rect.hot { stroke: var(--accent); stroke-width: 2; }
+  .deny { fill: none; stroke: #ef4444; stroke-opacity: .55; stroke-dasharray: 5 4; }
+
+  text { fill: var(--text); text-anchor: middle; }
+  .t { font-size: 13px; font-weight: 600; }
+  .s { font-size: 11px; fill: var(--muted); }
+  .strong { fill: var(--text); font-size: 11.5px; }
+  .h { font-size: 12.5px; font-weight: 700; text-anchor: start; fill: var(--muted); }
+  .lbl { font-size: 10.5px; text-anchor: start; fill: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .b { font-size: 12px; text-anchor: start; fill: var(--text); }
+  .chip rect { fill: var(--surface); }
+  .chip text { font-size: 11px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; fill: var(--text); }
+
+  .flow, .link { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+  .dashed { stroke-dasharray: 5 4; }
+  .link { stroke-opacity: .7; }
+  .ah { fill: var(--accent); }
+  .fl { text-anchor: start; font-size: 10.5px; fill: var(--accent); font-weight: 600; }
+  .fl.mid { text-anchor: middle; }
+  .fl.sm { font-size: 9.5px; }
+</style>

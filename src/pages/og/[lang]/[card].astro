@@ -3,6 +3,7 @@
 // (`npm run og` sets OG_BUILD=1); the normal site build skips them. The script screenshots
 // each one into public/og/<lang>/<card>.jpg. Public content only: no IPs or internal domains.
 import ClusterDiagram from '../../../components/ClusterDiagram.astro';
+import MeshDiagram from '../../../components/MeshDiagram.astro';
 import type { Lang, Project } from '../../../data/site';
 import { profile, projects, stats } from '../../../data/site';
 
@@ -43,6 +44,7 @@ const site = 'antony-moreira.github.io';
         </div>
         <div class="visual">
           {p.diagram === 'cluster' && <ClusterDiagram lang={lang} />}
+          {p.diagram === 'mesh' && <MeshDiagram lang={lang} />}
           {p.cover && <img src={p.cover} alt="" />}
           {isMcp && (
             <div class="term">

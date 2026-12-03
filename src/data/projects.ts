@@ -13,7 +13,7 @@ export interface Project {
   body: P; // overview paragraphs
   highlights: P;
   layers?: { name: T; items: string[] }[]; // architecture, top → bottom
-  diagram?: 'cluster'; // inline SVG diagram shown above the layers
+  diagram?: 'cluster' | 'mesh'; // inline SVG diagram shown above the layers
   how?: { title: T; text: T }[]; // how it works, step by step
   decisions?: { title: T; why: T; tradeoff?: T }[];
   challenges?: { title: T; text: P }[];
@@ -247,6 +247,156 @@ export const projects: Project[] = [
       { group: { 'pt-br': 'Observabilidade', en: 'Observability' }, items: ['VictoriaMetrics', 'Grafana', 'Alertmanager', 'Uptime Kuma', 'Dashdot'] },
       { group: { 'pt-br': 'Mídia', en: 'Media' }, items: ['Jellyfin', 'Plex', 'Radarr', 'Sonarr', 'Prowlarr', 'Bazarr', 'qBittorrent', 'Seerr'] },
       { group: { 'pt-br': 'Arquivos e casa', en: 'Files & home' }, items: ['Nextcloud', 'MariaDB', 'Filebrowser', 'Homepage', 'Homarr'] },
+    ],
+  },
+
+  // ───────────────────────────────────────────── Service mesh & API gateway ─
+  {
+    slug: { 'pt-br': 'service-mesh-api-gateway', en: 'service-mesh-api-gateway' },
+    diagram: 'mesh',
+    title: { 'pt-br': 'Service Mesh e API Gateway', en: 'Service Mesh & API Gateway' },
+    summary: {
+      'pt-br':
+        'Kong como API gateway (Gateway API) e Istio em modo ambient no mesmo cluster: autenticação por chave, rate limit, mTLS com identidade por workload, autorização L4/L7 e canary 90/10 — tudo via GitOps, em ~0,4 GiB de RAM.',
+      en: 'Kong as an API gateway (Gateway API) and Istio in ambient mode on the same cluster: key auth, rate limiting, mTLS with per-workload identity, L4/L7 authorization and a 90/10 canary — all through GitOps, in ~0.4 GiB of RAM.',
+    },
+    stack: ['Kong Gateway', 'Istio Ambient', 'Gateway API', 'ztunnel', 'Envoy waypoint', 'mTLS / SPIFFE', 'Argo CD', 'cert-manager', 'VictoriaMetrics', 'Grafana'],
+    metric: { value: '~0.4 GiB', label: { 'pt-br': 'RAM para gateway + mesh completo', en: 'RAM for gateway + full mesh' } },
+    body: {
+      'pt-br': [
+        'Extensão do cluster GitOps para dois temas comuns em plataformas: expor APIs com controle (autenticação, limites, rastreio) e proteger o tráfego entre serviços (criptografia, identidade, autorização, rollout gradual).',
+        'O Kong entra como segundo controller do Gateway API, num IP próprio, sem tocar no Traefik que serve as apps. Atrás dele, uma API de demonstração roda num namespace dentro do Istio ambient: sem sidecars, com mTLS em todo salto e regras que deixam a API acessível só pelo gateway.',
+        'O hardware era a restrição principal — o host já tinha toda a RAM alocada às VMs. Por isso o mesh é ambient (um proxy por nó, não por pod), fica restrito aos namespaces de demonstração, e cada chart teve os recursos medidos e reduzidos.',
+      ],
+      en: [
+        'An extension of the GitOps cluster into two common platform topics: exposing APIs with control (authentication, limits, tracing) and securing service-to-service traffic (encryption, identity, authorization, gradual rollout).',
+        'Kong is a second Gateway API controller on its own IP, without touching the Traefik that serves the apps. Behind it, a demo API runs in a namespace inside the Istio ambient mesh: no sidecars, mTLS on every hop, and rules that make the API reachable only through the gateway.',
+        'Hardware was the main constraint — the host already had all its RAM assigned to VMs. So the mesh is ambient (one proxy per node, not per pod), limited to the demo namespaces, and every chart had its resources measured and cut down.',
+      ],
+    },
+    highlights: {
+      'pt-br': [
+        'Kong 3.9 DB-less + Kong Ingress Controller: key-auth, rate limit por consumidor, correlation ID e redirect HTTP → HTTPS, configurados como recursos Kubernetes',
+        'Istio 1.32 ambient: mTLS STRICT, identidade SPIFFE por service account, sem sidecar e sem reiniciar pods para entrar no mesh',
+        'Autorização em duas camadas: L7 no waypoint (só a identidade do Kong, só GET/HEAD) e L4 no ztunnel (os pods só aceitam o waypoint) — chamar o IP do pod não contorna a regra',
+        'Canary 90/10 com HTTPRoute do Gateway API apontando para um Service (GAMMA): promover ou reverter é mudar dois números no Git',
+        'Métricas do Kong e do Istio no VictoriaMetrics, dashboard do Kong no Grafana; tudo entregue pelo Argo CD',
+        'Custo real medido: Kong ~230 MiB, Istio inteiro ~185 MiB (os defaults dos charts pediam mais de 3 GiB)',
+      ],
+      en: [
+        'Kong 3.9 DB-less + Kong Ingress Controller: key-auth, per-consumer rate limiting, correlation ID and HTTP → HTTPS redirect, configured as Kubernetes resources',
+        'Istio 1.32 ambient: STRICT mTLS, SPIFFE identity per service account, no sidecars and no pod restarts to join the mesh',
+        'Two-layer authorization: L7 in the waypoint (Kong\'s identity only, GET/HEAD only) and L4 in ztunnel (pods accept only the waypoint) — calling the pod IP doesn\'t bypass the rule',
+        '90/10 canary with a Gateway API HTTPRoute attached to a Service (GAMMA): promoting or rolling back is changing two numbers in Git',
+        'Kong and Istio metrics in VictoriaMetrics, Kong dashboard in Grafana; everything delivered by Argo CD',
+        'Real cost measured: Kong ~230 MiB, the whole of Istio ~185 MiB (the chart defaults asked for more than 3 GiB)',
+      ],
+    },
+    layers: [
+      { name: { 'pt-br': 'Entrada', en: 'Edge' }, items: ['MetalLB IP', 'Gateway API', 'Kong Gateway 3.9', 'Kong Ingress Controller', "cert-manager (Let's Encrypt)"] },
+      { name: { 'pt-br': 'Políticas de API', en: 'API policies' }, items: ['key-auth', 'rate-limiting', 'correlation-id', 'prometheus', 'KongConsumer + SealedSecret'] },
+      { name: { 'pt-br': 'Service mesh', en: 'Service mesh' }, items: ['istiod', 'istio-cni', 'ztunnel', 'waypoint (Envoy)', 'PeerAuthentication', 'AuthorizationPolicy', 'HTTPRoute (GAMMA)'] },
+      { name: { 'pt-br': 'Operação', en: 'Operations' }, items: ['Argo CD', 'VictoriaMetrics', 'Grafana', 'admission webhooks'] },
+    ],
+    how: [
+      {
+        title: { 'pt-br': '1. Entrada pelo Kong', en: '1. In through Kong' },
+        text: {
+          'pt-br':
+            'O cliente chama a API por HTTPS com a chave no header. O Kong valida a chave do consumidor, aplica o limite de 30 req/min, adiciona um X-Request-ID e redireciona HTTP para HTTPS. Plugins, consumidor e rotas são recursos Kubernetes versionados; a chave é um SealedSecret.',
+          en: 'The client calls the API over HTTPS with the key in a header. Kong checks the consumer key, applies the 30 req/min limit, adds an X-Request-ID and redirects HTTP to HTTPS. Plugins, consumer and routes are versioned Kubernetes resources; the key is a SealedSecret.',
+        },
+      },
+      {
+        title: { 'pt-br': '2. Dentro do mesh', en: '2. Into the mesh' },
+        text: {
+          'pt-br':
+            'Os namespaces do Kong e da API têm a label do ambient. O istio-cni redireciona o tráfego desses pods para o ztunnel do nó, que abre um túnel mTLS (HBONE) com certificado da identidade do workload. Sem sidecar: entrar ou sair do mesh é adicionar ou remover uma label.',
+          en: 'The Kong and API namespaces carry the ambient label. istio-cni redirects those pods\' traffic to the node\'s ztunnel, which opens an mTLS tunnel (HBONE) with a certificate for the workload\'s identity. No sidecar: joining or leaving the mesh is adding or removing a label.',
+        },
+      },
+      {
+        title: { 'pt-br': '3. Waypoint: regras L7 e canary', en: '3. Waypoint: L7 rules and canary' },
+        text: {
+          'pt-br':
+            'Chamadas para os Services do namespace da API passam por um waypoint (Envoy). Ele aceita só a identidade do Kong e só métodos de leitura, e divide o tráfego 90/10 entre a v1 e a v2 seguindo um HTTPRoute cujo "pai" é o próprio Service.',
+          en: 'Calls to the API namespace\'s Services go through a waypoint (Envoy). It accepts only Kong\'s identity and only read methods, and splits traffic 90/10 between v1 and v2 following an HTTPRoute whose parent is the Service itself.',
+        },
+      },
+      {
+        title: { 'pt-br': '4. Testado nos dois sentidos', en: '4. Tested both ways' },
+        text: {
+          'pt-br':
+            'Além do caminho feliz (401 sem chave, 200 com chave, 429 acima do limite, 301 em HTTP), cada bloqueio foi provado: pod fora do mesh tem a conexão recusada, pod no mesh sem a identidade do Kong recebe 403, POST recebe 403 e chamar o IP do pod direto é recusado.',
+          en: 'Besides the happy path (401 without a key, 200 with it, 429 above the limit, 301 on HTTP), every block was proven: a pod outside the mesh gets its connection refused, a pod in the mesh without Kong\'s identity gets 403, POST gets 403 and calling the pod IP directly is refused.',
+        },
+      },
+    ],
+    decisions: [
+      {
+        title: { 'pt-br': 'Istio ambient, não sidecar', en: 'Istio ambient, not sidecars' },
+        why: {
+          'pt-br':
+            'Com sidecar, cada pod ganha um Envoy (~70 MiB) e precisa reiniciar para entrar no mesh. No ambient, o mTLS e a política L4 ficam num proxy por nó e o L7 num waypoint por namespace, só onde é preciso. O mesh inteiro custou ~185 MiB.',
+          en: 'With sidecars every pod gets an Envoy (~70 MiB) and must restart to join the mesh. In ambient mode mTLS and L4 policy live in one proxy per node and L7 in one waypoint per namespace, only where needed. The whole mesh cost ~185 MiB.',
+        },
+        tradeoff: {
+          'pt-br': 'O waypoint só vê tráfego endereçado ao Service — exigiu configurar o Kong para chamar o Service em vez dos IPs dos pods.',
+          en: 'The waypoint only sees traffic addressed to the Service — Kong had to be configured to call the Service instead of pod IPs.',
+        },
+      },
+      {
+        title: { 'pt-br': 'Kong ao lado do Traefik, não no lugar', en: 'Kong next to Traefik, not instead of it' },
+        why: {
+          'pt-br':
+            'O Gateway API permite vários controllers no mesmo cluster, cada um com sua GatewayClass. O Kong ganhou um IP próprio e cuida só das APIs; o Traefik continua servindo todas as apps, sem migração nem risco.',
+          en: 'The Gateway API allows several controllers in one cluster, each with its own GatewayClass. Kong got its own IP and handles only the APIs; Traefik keeps serving every app, with no migration and no risk.',
+        },
+      },
+      {
+        title: { 'pt-br': 'Mesh só onde agrega', en: 'Mesh only where it adds value' },
+        why: {
+          'pt-br':
+            'Só os namespaces do gateway e da API estão no mesh. As apps reais ficam de fora: menos RAM, menos superfície de falha, e o comportamento do mesh fica fácil de demonstrar e testar isoladamente.',
+          en: 'Only the gateway and API namespaces are in the mesh. The real apps stay out: less RAM, less failure surface, and the mesh behaviour is easy to demonstrate and test in isolation.',
+        },
+      },
+      {
+        title: { 'pt-br': 'Recursos medidos, não os defaults', en: 'Measured resources, not defaults' },
+        why: {
+          'pt-br':
+            'Os charts vêm dimensionados para clusters grandes: istiod pedia 2 GiB e o ztunnel 512 MiB por nó. Em uso real ficaram em 55 MiB e 5 MiB. Os requests foram ajustados ao consumo medido, com limites de folga.',
+          en: 'The charts are sized for large clusters: istiod asked for 2 GiB and ztunnel 512 MiB per node. In real use they sat at 55 MiB and 5 MiB. Requests were set to the measured usage, with headroom in the limits.',
+        },
+      },
+    ],
+    challenges: [
+      {
+        title: { 'pt-br': 'Uma rota inválida derrubou o HTTPS da API', en: 'One invalid route took down the API\'s HTTPS' },
+        text: {
+          'pt-br': [
+            'Depois de um deploy, o HTTPS da API passou a servir o certificado padrão do Kong. O log do controller apontava um erro no certificado ("value must be null"), mas o certificado estava correto, e reiniciar o gateway não resolveu.',
+            'Ativando o dump de configuração do controller, a resposta completa do gateway mostrou a causa real: a rota de redirect HTTP → HTTPS gerava um plugin sem host na URL. No modo DB-less, uma única entidade inválida faz o gateway recusar a configuração inteira — o erro do certificado era efeito colateral.',
+            'Corrigido o host, apareceu um segundo problema: a rota de redirect empatava com a rota principal no roteador do Kong e o HTTP recebia 426 em vez de 301. A solução final foi uma única rota com as opções nativas de protocolo do Kong. Lição: ler o payload rejeitado, não só o log.',
+          ],
+          en: [
+            'After a deploy, the API\'s HTTPS started serving Kong\'s default certificate. The controller log pointed at a certificate error ("value must be null"), but the certificate was fine, and restarting the gateway didn\'t help.',
+            'Turning on the controller\'s config dump, the gateway\'s full response showed the real cause: the HTTP → HTTPS redirect route generated a plugin with no host in its URL. In DB-less mode a single invalid entity makes the gateway reject the whole config — the certificate error was a side effect.',
+            'With the host fixed, a second problem showed up: the redirect route tied with the main route in Kong\'s router and HTTP got 426 instead of 301. The final fix was a single route using Kong\'s native protocol options. Lesson: read the rejected payload, not just the log.',
+          ],
+        },
+      },
+      {
+        title: { 'pt-br': 'Webhook de validação que não validava', en: 'An admission webhook that didn\'t validate' },
+        text: {
+          'pt-br': [
+            'O controller do Kong registrava "bad certificate" e um plugin inválido era aceito sem erro. O chart gera o certificado do webhook com uma função do Helm que o Argo CD não executa: a cada render nascia uma CA nova, e com a política "Ignore" o Kubernetes aceitava tudo em silêncio. A correção foi emitir o certificado pelo cert-manager com injeção da CA — depois disso, o plugin inválido passou a ser rejeitado.',
+          ],
+          en: [
+            'Kong\'s controller logged "bad certificate" and an invalid plugin was accepted without error. The chart generates the webhook certificate with a Helm function Argo CD doesn\'t run: every render created a new CA, and with the "Ignore" policy Kubernetes silently accepted everything. The fix was issuing the certificate with cert-manager and CA injection — after that, the invalid plugin was rejected.',
+          ],
+        },
+      },
     ],
   },
 

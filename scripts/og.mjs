@@ -26,7 +26,8 @@ await new Promise((r) => server.listen(4399, r));
 try {
   for (const lang of readdirSync(join(OUT, 'og'))) {
     mkdirSync(join('public/og', lang), { recursive: true });
-    for (const card of readdirSync(join(OUT, 'og', lang))) {
+    // only card pages (directories): the build also copies public/og/*.jpg in here
+    for (const card of readdirSync(join(OUT, 'og', lang)).filter((c) => statSync(join(OUT, 'og', lang, c)).isDirectory())) {
       const png = join(OUT, `${lang}-${card}.png`);
       // async: the local server runs in this same process and must keep answering
       await promisify(execFile)(CHROME, [

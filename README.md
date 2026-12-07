@@ -23,6 +23,11 @@ Project content comes from the private `terraform-homelab` repo (`docs/decisions
 This site is public. Never publish internal IPs, internal domains (`*.home.…`, `*.k8s.home.…`), email
 addresses, phone numbers, Telegram chat IDs, tokens or other people's names. Keep the private repo unlinked.
 
+## Resume
+
+The "Download resume" button serves `public/antony-moreira-resume.pdf` (`links.resume` in `site.ts`).
+Only the public version goes here: **no phone number or email**. To update it, replace the file and keep the name.
+
 ## Screenshots
 
 Served from `public/screens/*.webp` (max 1600 px wide, WebP q82). Workflow:

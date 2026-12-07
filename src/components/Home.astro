@@ -23,6 +23,7 @@ const { links } = profile;
     <p class="loc muted">📍 {profile.location[lang]}</p>
     <div class="actions">
       <a class="btn" href="#projects">{t.hero.cta}</a>
+      {links.resume && <a class="btn ghost" href={links.resume} download>{t.hero.resume}</a>}
       {links.linkedin && <a class="btn ghost" href={links.linkedin}>LinkedIn</a>}
       <a class="btn ghost" href={links.github}>{t.hero.github}</a>
     </div>

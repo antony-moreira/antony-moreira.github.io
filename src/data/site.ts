@@ -7,8 +7,8 @@ export const profile = {
   // Profile photo: GitHub avatar (updates with GitHub). To use your own, drop public/photo.jpg and set '/photo.jpg'.
   photo: 'https://avatars.githubusercontent.com/u/64423160?s=400&v=4',
   role: {
-    'pt-br': 'Senior DevOps / Platform Engineer · SRE · Kubernetes',
-    en: 'Senior DevOps / Platform Engineer · SRE · Kubernetes',
+    'pt-br': 'Senior Platform Engineer · SRE · Kubernetes',
+    en: 'Senior Platform Engineer · SRE · Kubernetes',
   } as T,
   location: { 'pt-br': 'Uberlândia, MG — Brasil', en: 'Uberlândia, MG — Brazil' } as T,
   tagline: {
@@ -18,12 +18,12 @@ export const profile = {
   } as T,
   about: {
     'pt-br': [
-      'Sou Senior DevOps / Platform Engineer na Trustly, onde cuido de infraestrutura AWS e Amazon EKS para serviços financeiros: autoscaling com Karpenter (até 40% de redução no custo mensal do EKS), policy-as-code com Kyverno e a migração da empresa para o Kong API Gateway.',
+      'Sou Senior Platform Engineer na Trustly, onde cuido de infraestrutura AWS e Amazon EKS para serviços financeiros: autoscaling com Karpenter (até 40% de redução no custo mensal do EKS), policy-as-code com Kyverno e a migração da empresa para o Kong API Gateway.',
       'Antes, passei mais de 3 anos como SRE/DevOps na IBM, com Kubernetes, Terraform, GitHub Actions e observabilidade (Splunk, Grafana, Prometheus, Datadog). Comecei no suporte e na infraestrutura, e isso ainda guia meu jeito de trabalhar: soluções simples, documentadas e fáceis de operar.',
       'Fora do trabalho, mantenho um homelab que funciona como um pequeno datacenter — os projetos abaixo — onde testo na prática as ferramentas e os padrões que levo para produção.',
     ],
     en: [
-      "I'm a Senior DevOps / Platform Engineer at Trustly, running AWS and Amazon EKS infrastructure for financial services: Karpenter autoscaling (up to 40% lower monthly EKS cost), Kyverno policy-as-code and the company-wide move to Kong API Gateway.",
+      "I'm a Senior Platform Engineer at Trustly, running AWS and Amazon EKS infrastructure for financial services: Karpenter autoscaling (up to 40% lower monthly EKS cost), Kyverno policy-as-code and the company-wide move to Kong API Gateway.",
       'Before that I spent 3+ years as an SRE/DevOps engineer at IBM, working with Kubernetes, Terraform, GitHub Actions and observability (Splunk, Grafana, Prometheus, Datadog). I started in support and infrastructure, which still shapes how I work: simple, documented, easy-to-operate solutions.',
       'Outside work I run a homelab that works like a small datacenter — the projects below — where I try out in practice the tools and patterns I bring to production.',
     ],
@@ -32,6 +32,7 @@ export const profile = {
     github: 'https://github.com/antony-moreira',
     linkedin: 'https://www.linkedin.com/in/antony-moreira-0a9970123',
     email: '', // optional public contact email
+    resume: '/antony-moreira-resume.pdf', // public version: no phone or email
   },
 };
 
@@ -53,7 +54,7 @@ export interface Job {
 export const experience: Job[] = [
   {
     company: 'Trustly',
-    role: { 'pt-br': 'Senior DevOps / Platform Engineer', en: 'Senior DevOps / Platform Engineer' },
+    role: { 'pt-br': 'Senior Platform Engineer', en: 'Senior Platform Engineer' },
     period: { 'pt-br': 'set 2025 — atual', en: 'Sep 2025 — present' },
     location: '',
     points: {
